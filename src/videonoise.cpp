@@ -25,7 +25,7 @@ namespace fs = std::filesystem;
 namespace videonoise {
 namespace {
 
-// Безопасно экранирует путь для передачи в shell-команду.
+// Экранирует путь перед передачей в shell-команду.
 std::string shell_quote(const std::string& value) {
     std::string quoted;
     quoted.reserve(value.size() + 2);
@@ -69,7 +69,7 @@ void ensure_ffmpeg_available() {
     }
 }
 
-// Нормализует произвольную строку в ключ вида snake_case.
+// Нормализует имя эффекта к единому виду.
 std::string normalize_type_key(const std::string& raw) {
     std::string normalized;
     normalized.reserve(raw.size());
@@ -108,7 +108,7 @@ std::string normalize_type_key(const std::string& raw) {
     return compact;
 }
 
-// Переводит расширение файла к нижнему регистру для сравнения.
+// Переводит расширение файла к нижнему регистру.
 std::string normalized_extension(const fs::path& path) {
     std::string extension = path.extension().string();
     std::transform(
@@ -120,19 +120,19 @@ std::string normalized_extension(const fs::path& path) {
     return extension;
 }
 
-// Проверяет, что путь указывает именно на MP4-файл.
+// Проверяет, что путь указывает на MP4.
 bool has_mp4_extension(const fs::path& path) {
     return normalized_extension(path) == ".mp4";
 }
 
-// Валидирует входной путь: проект принимает только MP4.
+// Входной файл должен быть MP4.
 void validate_input_path(const std::string& input_path) {
     if (!has_mp4_extension(fs::path(input_path))) {
         throw std::runtime_error("Only MP4 input is supported: " + input_path);
     }
 }
 
-// Нормализует выходной путь и запрещает любые контейнеры, кроме MP4.
+// Нормализует выходной путь и оставляет только MP4.
 void normalize_output_path(Options& options) {
     const fs::path output_path(options.out_path);
     if (output_path.extension().empty()) {
@@ -145,7 +145,7 @@ void normalize_output_path(Options& options) {
     }
 }
 
-// Печатает справку по аргументам командной строки.
+// Выводит справку по аргументам.
 void print_help() {
     std::cout <<
 R"HELP(
@@ -179,7 +179,7 @@ Params:
 )HELP";
 }
 
-// Печатает интерактивное меню выбора искажения.
+// Выводит интерактивное меню.
 void print_menu() {
     std::cout << "Выбери тип искажения (1..15):\n"
               << "  1) Gaussian Blur\n"
@@ -199,7 +199,7 @@ void print_menu() {
               << " 15) Chromatic Aberration\n";
 }
 
-// Считывает одну строку из stdin с подсказкой.
+// Считывает одну строку из stdin.
 std::string ask_line(const std::string& prompt) {
     std::cout << prompt;
     std::string value;
@@ -207,7 +207,7 @@ std::string ask_line(const std::string& prompt) {
     return value;
 }
 
-// Проверяет, что строку можно интерпретировать как число.
+// Проверяет, можно ли распарсить строку как число.
 bool is_number(const std::string& value) {
     if (value.empty()) {
         return false;
@@ -218,7 +218,7 @@ bool is_number(const std::string& value) {
     return end != nullptr && *end == '\0';
 }
 
-// Формирует путь к временному MP4 без аудио.
+// Формирует путь к временному файлу без аудио.
 fs::path make_tmp_path(const fs::path& out_path) {
     fs::path tmp_path = out_path;
     tmp_path += ".tmp_video_only.mp4";
@@ -413,7 +413,7 @@ void interactive_fill(Options& options) {
     }
 }
 
-// Разбирает аргументы командной строки в структуру Options.
+// Разбирает аргументы командной строки.
 Options parse_args(int argc, char** argv) {
     Options options;
 
@@ -498,7 +498,7 @@ Options parse_args(int argc, char** argv) {
     return options;
 }
 
-// Перемультиплексирует аудио из оригинала в готовый MP4.
+// Добавляет аудио из исходного файла в готовый MP4.
 void mux_audio_copy_or_aac(
     const std::string& input_path,
     const std::string& video_only_path,
@@ -529,7 +529,7 @@ void mux_audio_copy_or_aac(
     }
 }
 
-// Выполняет low bitrate compression напрямую через FFmpeg.
+// Режим low bitrate выполняется напрямую через FFmpeg.
 void low_bitrate_compress_direct(
     const std::string& input_path,
     const std::string& output_path,
@@ -572,7 +572,7 @@ void low_bitrate_compress_direct(
     }
 }
 
-// Открывает MP4-видео для записи, пробуя сначала H.264, затем mp4v.
+// Открывает MP4 для записи, пробуя сначала H.264, затем mp4v.
 cv::VideoWriter open_mp4_writer(const std::string& path, double fps, int width, int height) {
     cv::VideoWriter writer(
         path,
@@ -602,7 +602,7 @@ cv::VideoWriter open_mp4_writer(const std::string& path, double fps, int width, 
     return writer;
 }
 
-// Приводит входной кадр к трехканальному BGR нужного размера.
+// Приводит кадр к трехканальному BGR нужного размера.
 cv::Mat normalize_bgr_frame(cv::Mat frame, int width, int height) {
     if (frame.channels() == 4) {
         cv::cvtColor(frame, frame, cv::COLOR_BGRA2BGR);
@@ -617,7 +617,7 @@ cv::Mat normalize_bgr_frame(cv::Mat frame, int width, int height) {
     return frame;
 }
 
-// Применяет gaussian blur напрямую через OpenCV для быстрого пути.
+// Для Gaussian Blur используется быстрый путь через OpenCV.
 void process_gaussian_blur_frame(cv::Mat& bgr_frame, const Params& params) {
     double sigma = params.blur_sigma;
     if (sigma <= 0.0) {
@@ -634,7 +634,7 @@ void process_gaussian_blur_frame(cv::Mat& bgr_frame, const Params& params) {
     );
 }
 
-// Строит детерминированный seed для покадровой обработки.
+// Формирует seed для конкретного кадра.
 uint64_t make_frame_seed(const Params& params, int64_t frame_idx) {
     if (params.random_seed) {
         return static_cast<uint64_t>(std::random_device{}());
@@ -643,7 +643,7 @@ uint64_t make_frame_seed(const Params& params, int64_t frame_idx) {
     return params.seed ^ (static_cast<uint64_t>(frame_idx) * 0x9E3779B97F4A7C15ULL);
 }
 
-// Валидирует обязательные параметры запуска перед обработкой.
+// Проверяет обязательные параметры перед обработкой.
 void validate_options(Options& options) {
     if (options.in_path.empty() || options.out_path.empty() || !options.type_set) {
         throw std::runtime_error("need --in, --out, --type (or --menu)");
@@ -659,6 +659,7 @@ void validate_options(Options& options) {
 
 } // namespace
 
+// Разбирает тип эффекта по номеру, алиасу или имени.
 PerturbType parse_type(const std::string& raw_value) {
     const std::string value = normalize_type_key(raw_value);
 
@@ -701,6 +702,7 @@ PerturbType parse_type(const std::string& raw_value) {
     throw std::runtime_error("Unknown --type: " + raw_value);
 }
 
+// Основной цикл обработки видео.
 void process_video(const Options& options) {
     if (options.type == PerturbType::LowBitrateCompression) {
         low_bitrate_compress_direct(options.in_path, options.out_path, options.params);
@@ -771,6 +773,7 @@ void process_video(const Options& options) {
     fs::remove(tmp_path, error_code);
 }
 
+// Публичная точка входа приложения.
 int run(int argc, char** argv) {
 #if defined(__unix__) || defined(__APPLE__)
     signal(SIGPIPE, SIG_IGN);
@@ -806,4 +809,4 @@ int run(int argc, char** argv) {
     }
 }
 
-} // namespace videonoise
+}

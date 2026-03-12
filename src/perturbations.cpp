@@ -22,7 +22,7 @@ uint8_t clamp_u8(double value) {
     return static_cast<uint8_t>(std::lround(value));
 }
 
-// Строит одномерное гауссово ядро для двухпроходного blur.
+// Строит одномерное гауссово ядро.
 std::vector<double> make_gaussian_kernel(double sigma) {
     if (sigma <= 0.0) {
         sigma = 0.1;
@@ -48,7 +48,7 @@ std::vector<double> make_gaussian_kernel(double sigma) {
     return kernel;
 }
 
-// Размывает RGB-кадр separable-гауссовым фильтром.
+// Размывает RGB-кадр гауссовым фильтром в два прохода.
 void gaussian_blur_rgb(uint8_t* frame, int width, int height, double sigma) {
     const std::vector<double> kernel = make_gaussian_kernel(sigma);
     const int radius = static_cast<int>((kernel.size() - 1) / 2);
@@ -87,7 +87,7 @@ void gaussian_blur_rgb(uint8_t* frame, int width, int height, double sigma) {
     }
 }
 
-// Добавляет аддитивный гауссов шум ко всем каналам кадра.
+// Добавляет гауссов шум ко всем каналам кадра.
 void add_gaussian_noise(uint8_t* frame, size_t bytes, std::mt19937_64& rng, double sigma) {
     if (sigma <= 0.0) {
         return;
@@ -99,7 +99,7 @@ void add_gaussian_noise(uint8_t* frame, size_t bytes, std::mt19937_64& rng, doub
     }
 }
 
-// С вероятностью p заменяет пиксель на чисто черный или белый.
+// С вероятностью p заменяет пиксель на черный или белый.
 void add_salt_pepper(uint8_t* frame, int width, int height, std::mt19937_64& rng, double probability) {
     probability = std::clamp(probability, 0.0, 1.0);
     if (probability <= 0.0) {
@@ -120,7 +120,7 @@ void add_salt_pepper(uint8_t* frame, int width, int height, std::mt19937_64& rng
     }
 }
 
-// Добавляет мультипликативный speckle noise к каждому каналу.
+// Добавляет мультипликативный speckle noise.
 void add_speckle(uint8_t* frame, size_t bytes, std::mt19937_64& rng, double sigma) {
     if (sigma <= 0.0) {
         return;
@@ -133,7 +133,7 @@ void add_speckle(uint8_t* frame, size_t bytes, std::mt19937_64& rng, double sigm
     }
 }
 
-// Приближает shot noise через нормальное распределение с дисперсией Пуассона.
+// Приближает shot noise через нормальное распределение.
 void add_poisson_approx(uint8_t* frame, size_t bytes, std::mt19937_64& rng, double scale) {
     if (scale <= 0.0) {
         scale = 1.0;
@@ -158,7 +158,7 @@ void color_quantize(uint8_t* frame, size_t bytes, int levels) {
     }
 }
 
-// Случайно повышает или понижает яркость целого кадра.
+// Случайно сдвигает яркость всего кадра.
 void random_brightness(uint8_t* frame, size_t bytes, std::mt19937_64& rng, double max_fraction) {
     max_fraction = std::clamp(max_fraction, 0.0, 2.0);
     std::uniform_real_distribution<double> distribution(-max_fraction, max_fraction);
@@ -169,7 +169,7 @@ void random_brightness(uint8_t* frame, size_t bytes, std::mt19937_64& rng, doubl
     }
 }
 
-// Меняет яркость и контраст кадра одной случайной парой коэффициентов.
+// Меняет яркость и контраст одной случайной парой коэффициентов.
 void exposure_variation(
     uint8_t* frame,
     size_t bytes,
@@ -191,7 +191,7 @@ void exposure_variation(
     }
 }
 
-// Размывает кадр вдоль прямой с заданным углом.
+// Размывает кадр вдоль линии под заданным углом.
 void motion_blur_rgb(uint8_t* frame, int width, int height, int kernel_size, double angle_deg) {
     if (kernel_size < 3) {
         return;
@@ -234,7 +234,7 @@ void motion_blur_rgb(uint8_t* frame, int width, int height, int kernel_size, dou
     }
 }
 
-// Смещает строки кадра по синусоиде для имитации rolling shutter.
+// Смещает строки кадра по синусоиде.
 void rolling_shutter(uint8_t* frame, int width, int height, int amplitude_px, double frequency, int64_t frame_idx) {
     amplitude_px = std::max(0, amplitude_px);
     if (amplitude_px == 0) {
@@ -267,7 +267,7 @@ void rolling_shutter(uint8_t* frame, int width, int height, int amplitude_px, do
     }
 }
 
-// Переносит кадр на фиксированное смещение, обнуляя выход за границы.
+// Сдвигает кадр на фиксированное смещение.
 void translate_frame(uint8_t* frame, int width, int height, int dx, int dy) {
     if (dx == 0 && dy == 0) {
         return;
@@ -296,7 +296,7 @@ void translate_frame(uint8_t* frame, int width, int height, int dx, int dy) {
     }
 }
 
-// Добавляет случайное смещение кадра, имитируя тряску камеры.
+// Имитирует тряску камеры случайным смещением кадра.
 void camera_shake(uint8_t* frame, int width, int height, std::mt19937_64& rng, int amplitude_px) {
     amplitude_px = std::max(0, amplitude_px);
     if (amplitude_px == 0) {
@@ -313,7 +313,7 @@ void camera_shake(uint8_t* frame, int width, int height, std::mt19937_64& rng, i
     translate_frame(frame, width, height, dx, dy);
 }
 
-// Применяет простую радиальную модель линзовых искажений.
+// Применяет простую радиальную дисторсию.
 void lens_distortion(uint8_t* frame, int width, int height, double k1, double k2) {
     std::vector<uint8_t> source(frame, frame + static_cast<size_t>(width) * height * 3);
 
@@ -350,7 +350,7 @@ void lens_distortion(uint8_t* frame, int width, int height, double k1, double k2
     }
 }
 
-// Затемняет края кадра плавной радиальной маской.
+// Затемняет края кадра радиальной маской.
 void vignetting(uint8_t* frame, int width, int height, double strength) {
     strength = std::clamp(strength, 0.0, 1.0);
     if (strength <= 0.0) {
@@ -377,7 +377,7 @@ void vignetting(uint8_t* frame, int width, int height, double strength) {
     }
 }
 
-// Сдвигает красный и синий каналы в разные стороны относительно зеленого.
+// Сдвигает красный и синий каналы относительно зеленого.
 void chromatic_aberration(uint8_t* frame, int width, int height, int dx, int dy) {
     if (dx == 0 && dy == 0) {
         return;
@@ -408,7 +408,7 @@ void chromatic_aberration(uint8_t* frame, int width, int height, int dx, int dy)
 
 } // namespace
 
-// Диспетчеризует нужный тип искажения для одного кадра.
+// Выбирает и применяет нужный эффект к одному кадру.
 void apply_perturbation(
     PerturbType type,
     unsigned char* rgb24,
@@ -470,4 +470,4 @@ void apply_perturbation(
     }
 }
 
-} // namespace videonoise
+}
